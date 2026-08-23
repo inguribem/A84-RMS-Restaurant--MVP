@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+
+# output crudo de `supabase start` con claves locales, no debe commitearse
+setup.md
