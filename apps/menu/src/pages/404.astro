@@ -1,0 +1,11 @@
+---
+import MenuLayout from '../layouts/MenuLayout.astro';
+Astro.response.status = 404;
+---
+
+<MenuLayout title="Página no encontrada">
+  <div class="not-found">
+    <h1>404</h1>
+    <p>No encontramos esta página.</p>
+  </div>
+</MenuLayout>

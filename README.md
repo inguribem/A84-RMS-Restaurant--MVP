@@ -1,9 +1,20 @@
 # Cocina Digital
 
-Repositorio base del sistema de restaurante. Por ahora solo contiene el
-modelo de datos (`supabase/migrations/`) — el backend en FastAPI y los
-frontends (Astro, React + Vite) se agregan en fases siguientes, en sus
-propias carpetas dentro de este mismo repo.
+Repositorio del sistema de restaurante.
+
+```
+cocina-digital/
+├── supabase/       # modelo de datos: migraciones, RLS, auditoría, eventos
+├── scripts/        # siembra y verificación contra el Supabase local
+├── apps/
+│   ├── menu/       # menú digital público (Astro, SSR) -- ver apps/menu/README.md
+│   └── api/        # backend/agente (FastAPI) -- ver apps/api/README.md
+└── (pendiente)     # panel de administración (React + Vite)
+```
+
+Esta guía cubre el modelo de datos (pasos 1-7). Para el menú digital y la
+API, una vez que el modelo de datos esté corriendo, ve a
+`apps/menu/README.md` y `apps/api/README.md` respectivamente.
 
 ## Prerrequisitos
 
@@ -135,6 +146,11 @@ git push -u origin main
 
 ## Siguiente paso
 
-Con el modelo de datos corriendo en Docker y en GitHub, lo que sigue es el
-menú digital (Astro) y el backend de FastAPI, cada uno en su propia carpeta
-de este mismo repo.
+Con el modelo de datos corriendo en Docker y en GitHub, sigue:
+
+1. **Menú digital** (`apps/menu/`) — Astro con SSR, lee de Supabase con la
+   anon key, RLS decide qué es público. Ver `apps/menu/README.md`.
+2. **API/agente** (`apps/api/`) — FastAPI con las dos rutas de acceso a
+   datos (simple con `supabase-py`, pesada con `app_agent` + SQLAlchemy).
+   Ver `apps/api/README.md`.
+3. **Panel de administración** (React + Vite) — pendiente, siguiente fase.

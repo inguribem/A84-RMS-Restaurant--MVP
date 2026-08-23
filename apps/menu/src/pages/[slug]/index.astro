@@ -1,0 +1,156 @@
+---
+// Página pública del menú de un restaurante. Sin adaptador de imágenes,
+// sin JS de cliente: cada visita corre este bloque en el servidor y
+// consulta Supabase directo con la anon key, así que un cambio hecho desde
+// el panel de administración se refleja con solo recargar la página.
+import MenuLayout from '../../layouts/MenuLayout.astro';
+import { supabase } from '../../lib/supabase';
+
+const { slug } = Astro.params;
+
+const { data: restaurant, error: restaurantError } = await supabase
+  .from('restaurants')
+  .select(
+    'id, slug, name, address, whatsapp_number, logo_url, cover_image_url, currency'
+  )
+  .eq('slug', slug)
+  .eq('is_active', true)
+  .maybeSingle();
+
+if (restaurantError) {
+  console.error(`[menu:${slug}] error consultando restaurants:`, restaurantError.message);
+}
+
+const notFound = !restaurant;
+if (notFound) {
+  Astro.response.status = 404;
+}
+
+let categories: { id: string; name: string; sort_order: number }[] = [];
+let itemsByCategory = new Map<string, any[]>();
+let sinCategoria: any[] = [];
+let currencyFormatter: Intl.NumberFormat | null = null;
+let whatsappHref: string | null = null;
+
+if (restaurant) {
+  const [{ data: categoriesData, error: catError }, { data: itemsData, error: itemsError }] =
+    await Promise.all([
+      supabase
+        .from('menu_categories')
+        .select('id, name, sort_order')
+        .eq('restaurant_id', restaurant.id)
+        .order('sort_order'),
+      supabase
+        .from('menu_items')
+        .select(
+          'id, category_id, name, description, price, photo_url, sort_order'
+        )
+        .eq('restaurant_id', restaurant.id)
+        // RLS ya filtra is_available = true para el rol anon; lo repetimos
+        // aquí para que la intención quede explícita en la consulta.
+        .eq('is_available', true)
+        .order('sort_order'),
+    ]);
+
+  if (catError) console.error(`[menu:${slug}] error en menu_categories:`, catError.message);
+  if (itemsError) console.error(`[menu:${slug}] error en menu_items:`, itemsError.message);
+
+  categories = categoriesData ?? [];
+
+  for (const item of itemsData ?? []) {
+    if (item.category_id) {
+      const list = itemsByCategory.get(item.category_id) ?? [];
+      list.push(item);
+      itemsByCategory.set(item.category_id, list);
+    } else {
+      sinCategoria.push(item);
+    }
+  }
+
+  currencyFormatter = new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: restaurant.currency || 'MXN',
+  });
+
+  whatsappHref = restaurant.whatsapp_number
+    ? `https://wa.me/${restaurant.whatsapp_number.replace(/[^0-9]/g, '')}`
+    : null;
+}
+---
+
+<MenuLayout title={restaurant ? `Menú — ${restaurant.name}` : 'Restaurante no encontrado'}>
+  {notFound ? (
+    <div class="not-found">
+      <h1>Restaurante no encontrado</h1>
+      <p>Revisa el enlace o el código QR e intenta de nuevo.</p>
+    </div>
+  ) : (
+    <>
+      <header class="menu-header">
+        {restaurant!.logo_url && <img class="logo" src={restaurant!.logo_url} alt={restaurant!.name} />}
+        <h1>{restaurant!.name}</h1>
+        {restaurant!.address && <p class="address">{restaurant!.address}</p>}
+        {whatsappHref && (
+          <a class="whatsapp-cta" href={whatsappHref} target="_blank" rel="noopener">
+            Pedir / preguntar por WhatsApp
+          </a>
+        )}
+      </header>
+
+      <main>
+        {categories.map((category) => {
+          const catItems = itemsByCategory.get(category.id) ?? [];
+          if (catItems.length === 0) return null;
+          return (
+            <section class="category">
+              <h2>{category.name}</h2>
+              <ul class="items">
+                {catItems.map((item) => (
+                  <li class="item">
+                    {item.photo_url && <img src={item.photo_url} alt={item.name} loading="lazy" />}
+                    <div class="item-info">
+                      <div class="item-title-row">
+                        <span class="item-name">{item.name}</span>
+                        <span class="item-price">{currencyFormatter!.format(item.price)}</span>
+                      </div>
+                      {item.description && <p class="item-desc">{item.description}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+
+        {sinCategoria.length > 0 && (
+          <section class="category">
+            <h2>Otros</h2>
+            <ul class="items">
+              {sinCategoria.map((item) => (
+                <li class="item">
+                  <div class="item-info">
+                    <div class="item-title-row">
+                      <span class="item-name">{item.name}</span>
+                      <span class="item-price">{currencyFormatter!.format(item.price)}</span>
+                    </div>
+                    {item.description && <p class="item-desc">{item.description}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {categories.length === 0 && sinCategoria.length === 0 && (
+          <p style="text-align:center; color: var(--color-ink-muted);">
+            Este restaurante todavía no tiene platillos disponibles.
+          </p>
+        )}
+      </main>
+
+      <footer class="menu-footer">
+        <p>Precios en {restaurant!.currency}. Recarga la página para ver los cambios más recientes del menú.</p>
+      </footer>
+    </>
+  )}
+</MenuLayout>

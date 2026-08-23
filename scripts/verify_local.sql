@@ -18,7 +18,7 @@
 \echo '=== TEST A: staff de La Fonda solo ve el menú de La Fonda ==='
 begin;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"b73b12b1-875c-4ab6-97df-98ef00562779","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"55e5679e-c99e-4305-89ec-05b82b34a003","role":"authenticated"}';
 select count(*) as deberia_ser_3 from menu_items;
 rollback;
 
@@ -31,14 +31,14 @@ rollback;
 \echo '=== TEST C: el super admin ve los dos restaurantes ==='
 begin;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"415a8038-fc16-4d08-8812-7ac532ebc076","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"fafbe1b9-2b96-4254-8a54-334a8d5c071b","role":"authenticated"}';
 select count(*) as deberia_ser_2 from restaurants;
 rollback;
 
 \echo '=== TEST D: columnas de auditoría (created_at/created_by no cambian en update) ==='
 begin;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"91b2e5de-582b-483a-b151-581bba57953d","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"07c70d04-8b45-487c-8847-d43c722778d9","role":"authenticated"}';
 insert into menu_items (restaurant_id, name, price)
   values ('11111111-1111-1111-1111-111111111111', 'Agua de horchata', 35.00);
 select pg_sleep(1);

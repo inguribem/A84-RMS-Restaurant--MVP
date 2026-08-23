@@ -11,6 +11,14 @@
 create or replace function set_audit_fields()
 returns trigger
 language plpgsql
+-- security definer: corre con los privilegios del dueño (postgres), que sí
+-- tiene usage sobre el esquema auth. Sin esto, roles propios como app_agent
+-- (que no reciben ese usage porque el rol que corre las migraciones no tiene
+-- grant option sobre el esquema auth, propiedad de supabase_auth_admin) se
+-- topan con "permission denied for schema auth" al llamar auth.uid() desde
+-- este trigger, aunque nunca lean/escriban auth.* directamente.
+security definer
+set search_path = public
 as $$
 declare
   actor_id uuid := coalesce(auth.uid(), nullif(current_setting('app.current_actor_id', true), '')::uuid);

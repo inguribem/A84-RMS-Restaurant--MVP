@@ -1,0 +1,20 @@
+---
+import MenuLayout from '../layouts/MenuLayout.astro';
+---
+
+<MenuLayout title="Cocina Digital — Menú">
+  <main style="max-width: 480px; margin: 4rem auto; padding: 0 1.25rem; text-align: center;">
+    <h1>Menú digital</h1>
+    <p style="color: var(--color-ink-muted);">
+      Cada restaurante tiene su propia página, ubicada en <code>/&lt;slug&gt;</code>
+      (por ejemplo, la que apunta el código QR de sus mesas).
+    </p>
+    <p style="color: var(--color-ink-muted); font-size: 0.9rem;">
+      Datos de prueba sembrados por <code>scripts/seed_local.py</code>:
+    </p>
+    <p>
+      <a href="/la-fonda">/la-fonda</a> &middot;
+      <a href="/el-buen-sabor">/el-buen-sabor</a>
+    </p>
+  </main>
+</MenuLayout>

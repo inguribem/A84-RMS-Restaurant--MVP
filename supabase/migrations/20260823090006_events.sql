@@ -21,6 +21,12 @@ create table events (
 create or replace function log_event()
 returns trigger
 language plpgsql
+-- security definer: mismo motivo que set_audit_fields() en 0005_audit_trigger.sql
+-- -- corre con los privilegios del dueño (postgres, con usage sobre auth) para
+-- que auth.uid() no falle con "permission denied for schema auth" cuando el
+-- trigger se dispara bajo un rol propio como app_agent.
+security definer
+set search_path = public
 as $$
 declare
   actor uuid := coalesce(auth.uid(), nullif(current_setting('app.current_actor_id', true), '')::uuid);
