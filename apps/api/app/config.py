@@ -20,7 +20,16 @@ class Settings(BaseSettings):
     # porque created_by referencia auth.users(id).
     agent_actor_id: str | None = None
 
+    # Orígenes permitidos para CORS, separados por comas (el panel admin en
+    # React + Vite corre en otro origen que la API). Default: puerto de dev
+    # de Vite.
+    cors_origins: str = "http://localhost:5173"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 settings = Settings()

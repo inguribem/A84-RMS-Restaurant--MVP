@@ -21,4 +21,13 @@ def get_supabase_as_user(authorization: str = Header(...)) -> Client:
 
     client = create_client(settings.supabase_url, settings.supabase_anon_key)
     client.postgrest.auth(token)
+    # client.postgrest.auth() NO propaga al cliente de Storage: cada
+    # operación de storage3 (upload/update/list/...) arma sus headers a
+    # partir de client.storage._headers (fijado una sola vez en el
+    # constructor), no de client.storage.session -- sin esto, cualquier
+    # llamada a client.storage sale autenticada con la anon key en vez del
+    # JWT del usuario, y las políticas de RLS sobre storage.objects (ver
+    # 20260823090010_storage.sql) la ven como `anon`, no `authenticated`.
+    # No hay API pública en supabase-py 2.x para esto todavía.
+    client.storage._headers["Authorization"] = f"Bearer {token}"
     return client
