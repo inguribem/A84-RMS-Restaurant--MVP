@@ -69,13 +69,23 @@ cocina-digital/
   `storage.objects` la rechazaban. No hay API pública para esto en
   supabase-py 2.x todavía; si actualizas la librería, revisa que este
   workaround siga siendo necesario.
-- **`apps/admin` (React + Vite):** MVP implementado y probado end-to-end
-  (build limpio, endpoints probados con JWTs reales de `owner@lafonda.dev` y
-  `owner@elbuensabor.dev`, aislamiento confirmado). Login directo contra
-  Supabase Auth, CRUD de categorías/platillos, subida de fotos, toggle de
-  disponibilidad. Falta: distinguir permisos por rol (`owner`/`manager`/
-  `staff` — hoy los tres tienen los mismos permisos sobre el menú), vista de
-  reservas, área de súper admin. Ver `apps/admin/README.md`.
+- **`apps/admin` (React + Vite):** ya tiene el shell de RMS real, no es una
+  app de una sola pantalla — `AppShell.tsx` + `Sidebar.tsx` con un array de
+  configuración de navegación; "Menú" es el único módulo funcional hoy,
+  "Reservas" y "Súper admin" ya están en el sidebar como placeholders
+  deshabilitados ("Pronto") para cuando se implementen (no hace falta crear
+  el sidebar de nuevo, solo sacarlos de `comingSoon` en `Sidebar.tsx` y
+  agregar su ruta). El CRUD de menú usa el patrón tabla-en-card + modal de
+  alta/edición (`Modal.tsx`, `Badge.tsx`), no edición inline — estructura
+  tomada como referencia de
+  `~/vscode/github_inguribem/tksolutions-demo-coworking/frontend` (paleta
+  de color propia, no la de ese proyecto). Probado end-to-end con
+  Playwright: login, crear/editar/eliminar categorías y platillos, subida
+  de fotos, aislamiento por restaurante confirmado con `owner@lafonda.dev`
+  y `owner@elbuensabor.dev`. **El menú digital público (`apps/menu`,
+  Astro) es un proyecto aparte, no se toca desde el panel.** Falta:
+  permisos por rol (`owner`/`manager`/`staff` — hoy los tres tienen los
+  mismos permisos sobre el menú). Ver `apps/admin/README.md`.
 
 ## Reglas de diseño que ya se decidieron (no las reabras sin razón nueva)
 
