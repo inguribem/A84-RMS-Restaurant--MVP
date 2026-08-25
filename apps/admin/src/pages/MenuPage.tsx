@@ -1,7 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useAuth } from '../context/AuthContext'
 import { Modal } from '../components/Modal'
-import { Badge } from '../components/Badge'
+import { SortableItemRow } from '../components/SortableItemRow'
 import { api } from '../lib/api'
 
 interface Category {
@@ -54,6 +63,8 @@ export function MenuPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [savingItem, setSavingItem] = useState(false)
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   useEffect(() => {
     if (!restaurantId) return
@@ -181,7 +192,18 @@ export function MenuPage() {
       if (editingItem) {
         saved = await api.patch(`/menu/items/${editingItem.id}`, payload)
       } else {
-        saved = await api.post('/menu/items', { ...payload, restaurant_id: restaurantId })
+        // Nuevo platillo va al final de su categoría, no siempre a sort_order 0
+        // (que es el default de la columna) -- así el orden recién arrastrado
+        // en esa categoría no se rompe con cada alta.
+        const categoryKey = payload.category_id ?? NO_CATEGORY
+        const siblingCount = items.filter(
+          (i) => (i.category_id ?? NO_CATEGORY) === categoryKey
+        ).length
+        saved = await api.post('/menu/items', {
+          ...payload,
+          restaurant_id: restaurantId,
+          sort_order: siblingCount,
+        })
       }
 
       if (photoFile) {
@@ -207,6 +229,34 @@ export function MenuPage() {
       setItems((prev) => prev.filter((i) => i.id !== item.id))
     } catch (err) {
       reportError(err)
+    }
+  }
+
+  // Cada categoría es su propia lista ordenable -- sectionItems ya viene
+  // acotado a esa categoría, así que el drag nunca cruza a otra.
+  function handleDragEnd(sectionItems: Item[]) {
+    return (event: DragEndEvent) => {
+      const { active, over } = event
+      if (!over || active.id === over.id) return
+
+      const oldIndex = sectionItems.findIndex((i) => i.id === active.id)
+      const newIndex = sectionItems.findIndex((i) => i.id === over.id)
+      if (oldIndex === -1 || newIndex === -1) return
+
+      const reordered = arrayMove(sectionItems, oldIndex, newIndex)
+      const reorderedIds = new Set(reordered.map((i) => i.id))
+
+      setItems((prev) => {
+        const untouched = prev.filter((i) => !reorderedIds.has(i.id))
+        const updated = reordered.map((item, idx) => ({ ...item, sort_order: idx }))
+        return [...untouched, ...updated]
+      })
+
+      reordered.forEach((item, idx) => {
+        if (item.sort_order !== idx) {
+          api.patch(`/menu/items/${item.id}`, { sort_order: idx }).catch(reportError)
+        }
+      })
     }
   }
 
@@ -279,54 +329,45 @@ export function MenuPage() {
             </button>
           </div>
 
-          <table className="table">
-            <thead>
-              <tr>
-                <th />
-                <th>Nombre</th>
-                <th>Descripción</th>
-                <th>Precio</th>
-                <th>Estado</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sectionItems.length === 0 && (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd(sectionItems)}
+          >
+            <table className="table">
+              <thead>
                 <tr>
-                  <td colSpan={6} className="empty-state">
-                    Todavía no hay platillos en esta categoría.
-                  </td>
+                  <th />
+                  <th />
+                  <th>Nombre</th>
+                  <th>Descripción</th>
+                  <th>Precio</th>
+                  <th>Estado</th>
+                  <th />
                 </tr>
-              )}
-              {sectionItems.map((item) => (
-                <tr key={item.id}>
-                  <td className="table-photo-cell">
-                    {item.photo_url ? (
-                      <img className="table-photo" src={item.photo_url} alt={item.name} />
-                    ) : (
-                      <div className="table-photo table-photo-placeholder" />
-                    )}
-                  </td>
-                  <td className="table-name-cell">{item.name}</td>
-                  <td className="table-desc-cell">{item.description}</td>
-                  <td>{currencyFormatter.format(item.price)}</td>
-                  <td>
-                    <Badge tone={item.is_available ? 'success' : 'neutral'}>
-                      {item.is_available ? 'Disponible' : 'No disponible'}
-                    </Badge>
-                  </td>
-                  <td className="table-actions">
-                    <button type="button" className="link-button" onClick={() => openItemModal(item)}>
-                      Editar
-                    </button>
-                    <button type="button" className="link-button danger" onClick={() => deleteItem(item)}>
-                      Eliminar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <SortableContext items={sectionItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                <tbody>
+                  {sectionItems.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="empty-state">
+                        Todavía no hay platillos en esta categoría.
+                      </td>
+                    </tr>
+                  )}
+                  {sectionItems.map((item) => (
+                    <SortableItemRow
+                      key={item.id}
+                      item={item}
+                      currencyFormatter={currencyFormatter}
+                      onEdit={() => openItemModal(item)}
+                      onDelete={() => deleteItem(item)}
+                    />
+                  ))}
+                </tbody>
+              </SortableContext>
+            </table>
+          </DndContext>
         </section>
       ))}
 

@@ -383,6 +383,19 @@ button.link-button.danger {
   border-bottom: none;
 }
 
+.table-drag-cell {
+  width: 24px;
+  text-align: center;
+  color: var(--color-ink-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.table-drag-cell:active {
+  cursor: grabbing;
+}
+
 .table-photo-cell {
   width: 56px;
 }
